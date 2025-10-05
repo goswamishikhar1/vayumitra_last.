@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disease Prediction System - MediTrack Pro</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a0000 0%, #000000 50%, #1a0000 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .back-button {
+            position: fixed;
+            top: 24px;
+            left: 24px;
+            z-index: 10000;
+            text-decoration: none;
+            background: #181818;
+            border: 2px solid #ef4444;
+            color: #ef4444;
+            padding: 10px 22px;
+            border-radius: 30px;
+            font-weight: bold;
+            box-shadow: 0 2px 12px rgba(220, 38, 38, 0.10);
+            transition: all 0.3s;
+        }
+
+        .back-button:hover {
+            background: #dc2626;
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        .container {
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #cc0000;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+            margin: 80px auto 40px;
+            box-shadow: 0 0 40px rgba(204, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #ff0000;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+        }
+
+        .subtitle {
+            color: #999;
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 1em;
+        }
+
+        .form-group {
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            color: #ff0000;
+            font-weight: 600;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .symptoms-container {
+            background: rgba(20, 0, 0, 0.5);
+            border: 1px solid #660000;
+            border-radius: 10px;
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .symptoms-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .symptoms-container::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+        }
+
+        .symptoms-container::-webkit-scrollbar-thumb {
+            background: #cc0000;
+            border-radius: 10px;
+        }
+
+        .symptom-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .symptom-item:hover {
+            background: rgba(204, 0, 0, 0.2);
+            transform: translateX(5px);
+        }
+
+        .symptom-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            margin-right: 15px;
+            cursor: pointer;
+            accent-color: #cc0000;
+        }
+
+        .symptom-item label {
+            color: #fff;
+            margin: 0;
+            cursor: pointer;
+            font-weight: normal;
+            font-size: 1em;
+            flex: 1;
+        }
+
+        .selected-count {
+            color: #ff6666;
+            font-size: 0.9em;
+            margin-top: 10px;
+            text-align: right;
+        }
+
+        .predict-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #cc0000, #ff0000);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.3em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(204, 0, 0, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .predict-btn:hover {
+            background: linear-gradient(135deg, #ff0000, #ff3333);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(255, 0, 0, 0.6);
+        }
+
+        .predict-btn:active {
+            transform: translateY(0);
+        }
+
+        .results {
+            margin-top: 40px;
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .results h2 {
+            color: #ff0000;
+            margin-bottom: 25px;
+            text-align: center;
+            font-size: 1.8em;
+        }
+
+        .disease-card {
+            background: linear-gradient(135deg, rgba(204, 0, 0, 0.1), rgba(0, 0, 0, 0.5));
+            border: 1px solid #cc0000;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .disease-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(204, 0, 0, 0.3);
+            border-color: #ff0000;
+        }
+
+        .disease-rank {
+            color: #ff0000;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .disease-name {
+            color: #fff;
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .disease-description {
+            color: #ccc;
+            font-size: 0.95em;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            border-left: 3px solid #cc0000;
+        }
+
+        .extra-symptoms {
+            margin-top: 15px;
+            margin-bottom: 15px;
+        }
+
+        .extra-symptoms h4 {
+            color: #ff6666;
+            font-size: 1em;
+            margin-bottom: 10px;
+        }
+
+        .symptoms-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .symptom-tag {
+            background: rgba(204, 0, 0, 0.2);
+            border: 1px solid #660000;
+            color: #ffcccc;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.85em;
+        }
+
+        .remedies-section {
+            margin-top: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .remedies-section h4 {
+            color: #ff6666;
+            font-size: 1em;
+            margin-bottom: 12px;
+        }
+
+        .remedy-item {
+            color: #e0e0e0;
+            margin-bottom: 10px;
+            padding-left: 20px;
+            position: relative;
+            line-height: 1.5;
+        }
+
+        .remedy-item:before {
+            content: "🌿";
+            position: absolute;
+            left: 0;
+        }
+
+        .percentage-bar {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            height: 30px;
+            overflow: hidden;
+            margin-bottom: 10px;
+            border: 1px solid #660000;
+        }
+
+        .percentage-fill {
+            background: linear-gradient(90deg, #cc0000, #ff0000);
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            transition: width 1s ease;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+        }
+
+        .warning {
+            color: #ff6666;
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.9em;
+            font-style: italic;
+        }
+
+        .error-message {
+            background: rgba(204, 0, 0, 0.2);
+            border: 1px solid #cc0000;
+            border-radius: 10px;
+            padding: 15px;
+            color: #ff6666;
+            text-align: center;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        /* Symptom search + suggestions */
+        .search-wrap {
+            position: relative;
+            margin-bottom: 16px;
+        }
+        .symptom-search-input {
+            width: 100%;
+            padding: 12px 14px;
+            background: rgba(20, 0, 0, 0.5);
+            border: 1px solid #660000;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 1em;
+            outline: none;
+            transition: box-shadow 0.2s, border-color 0.2s;
+        }
+        .symptom-search-input:focus {
+            border-color: #cc0000;
+            box-shadow: 0 0 0 3px rgba(204, 0, 0, 0.2);
+        }
+        .suggestions {
+            list-style: none;
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: calc(100% + 6px);
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid #660000;
+            border-radius: 10px;
+            max-height: 220px;
+            overflow-y: auto;
+            padding: 6px;
+            display: none;
+            z-index: 1000;
+        }
+        .suggestions.show { display: block; }
+        .suggestion-item {
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: #fff;
+        }
+        .suggestion-item:hover, .suggestion-item.active {
+            background: rgba(204, 0, 0, 0.2);
+        }
+
+        /* Separate top result box */
+        .top-result {
+            background: linear-gradient(135deg, rgba(204, 0, 0, 0.12), rgba(0, 0, 0, 0.6));
+            border: 1px solid #cc0000;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 6px 24px rgba(204, 0, 0, 0.25);
+        }
+        .top-result-title {
+            color: #ff6666;
+            font-size: 1.1em;
+            margin-bottom: 10px;
+        }
+        .top-result-name {
+            color: #fff;
+            font-size: 1.6em;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .top-result-percent {
+            display: inline-block;
+            background: linear-gradient(90deg, #cc0000, #ff0000);
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+        .top-result-desc {
+            color: #ddd;
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="back-button">← Back to Home</a>
+
+    <div class="container">
+        <h1>🩺 Disease Prediction System</h1>
+        <p class="subtitle">Select your symptoms to predict possible diseases</p>
+
+        <div class="form-group">
+            <label>Select Symptoms:</label>
+            <div class="search-wrap">
+                <input id="symptomSearch" type="text" class="symptom-search-input" placeholder="Search and add symptoms..." autocomplete="off">
+                <ul id="symptomSuggestions" class="suggestions"></ul>
+            </div>
+            <div class="symptoms-container" id="symptomsContainer"></div>
+            <div class="selected-count" id="selectedCount">0 symptoms selected</div>
+        </div>
+
+        <button class="predict-btn" onclick="predictDisease()">Predict Disease</button>
+
+        <div class="error-message" id="errorMessage">
+            Please select at least one symptom to predict diseases.
+        </div>
+
+        <div class="results" id="results">
+            <h2>🔍 Prediction Results</h2>
+            <div id="topResultBox" class="top-result" style="display:none"></div>
+            <div id="diseaseResults"></div>
+            <p class="warning">⚠️ This is an AI prediction tool. Please consult a qualified healthcare professional for accurate diagnosis and treatment.</p>
+        </div>
+    </div>
+
+    <script>
+        const symptoms = [
+            "Fever", "Cough", "Fatigue", "Headache", "Body ache", "Sore throat",
+            "Runny nose", "Shortness of breath", "Chest pain", "Nausea", "Vomiting",
+            "Diarrhea", "Abdominal pain", "Loss of appetite", "Weight loss",
+            "Night sweats", "Chills", "Joint pain", "Muscle weakness", "Dizziness",
+            "Skin rash", "Itching", "Jaundice", "Dark urine", "Pale stools",
+            "Swelling in legs", "Persistent cough", "Blood in sputum", "Wheezing",
+            "Difficulty swallowing", "Excessive thirst", "Frequent urination",
+            "Blurred vision", "Numbness in extremities", "Memory loss", "Confusion",
+            "Seizures", "Loss of consciousness", "Irregular heartbeat", "High blood pressure"
+        ];
+
+        const diseaseDatabase = {
+            "Malaria": {
+                symptoms: ["Fever", "Chills", "Headache", "Nausea", "Vomiting", "Body ache", "Fatigue"],
+                description: "Malaria is a mosquito-borne infectious disease caused by Plasmodium parasites. It's transmitted through the bite of infected Anopheles mosquitoes and is common in tropical regions of India.",
+                extraSymptoms: ["Sweating", "Anemia", "Enlarged spleen", "Rapid breathing"],
+                remedies: [
+                    "Drink ginger tea 2-3 times daily to reduce fever and nausea",
+                    "Consume tulsi (holy basil) leaves with black pepper to boost immunity",
+                    "Stay hydrated with coconut water and fresh fruit juices"
+                ]
+            },
+            "Dengue Fever": {
+                symptoms: ["Fever", "Headache", "Body ache", "Joint pain", "Skin rash", "Nausea", "Vomiting"],
+                description: "Dengue is a viral infection transmitted by Aedes mosquitoes. It causes severe flu-like symptoms and can develop into severe dengue with serious complications. Common during monsoon season in India.",
+                extraSymptoms: ["Pain behind eyes", "Bleeding gums", "Low platelet count", "Extreme fatigue"],
+                remedies: [
+                    "Drink papaya leaf juice twice daily to increase platelet count",
+                    "Consume giloy (Tinospora cordifolia) juice to boost immunity and reduce fever",
+                    "Stay well-hydrated with ORS, coconut water, and pomegranate juice"
+                ]
+            },
+            "Typhoid": {
+                symptoms: ["Fever", "Headache", "Abdominal pain", "Diarrhea", "Fatigue", "Loss of appetite"],
+                description: "Typhoid fever is a bacterial infection caused by Salmonella typhi, spread through contaminated food and water. It's characterized by prolonged fever and can be serious if untreated.",
+                extraSymptoms: ["Constipation", "Rose-colored spots on chest", "Weakness", "Enlarged liver"],
+                remedies: [
+                    "Drink buttermilk with roasted cumin seeds to improve digestion",
+                    "Consume garlic cloves daily for its antibacterial properties",
+                    "Eat easily digestible foods like rice porridge and banana"
+                ]
+            },
+            "Tuberculosis": {
+                symptoms: ["Persistent cough", "Blood in sputum", "Fever", "Night sweats", "Weight loss", "Fatigue"],
+                description: "TB is a bacterial infection affecting primarily the lungs, caused by Mycobacterium tuberculosis. It spreads through airborne droplets and remains a significant health concern in India.",
+                extraSymptoms: ["Chest pain", "Loss of appetite", "Breathing difficulty", "Weakness"],
+                remedies: [
+                    "Consume crushed garlic with warm milk daily for antibacterial benefits",
+                    "Drink green tea with honey to soothe throat and boost immunity",
+                    "Include protein-rich foods like dal, eggs, and nuts in diet"
+                ]
+            },
+            "Common Cold": {
+                symptoms: ["Runny nose", "Sore throat", "Cough", "Headache", "Fatigue", "Body ache"],
+                description: "The common cold is a viral infection of the upper respiratory tract. It's usually harmless and most people recover within a week without medical treatment.",
+                extraSymptoms: ["Sneezing", "Watery eyes", "Mild fever", "Congestion"],
+                remedies: [
+                    "Drink warm turmeric milk before bed to reduce inflammation",
+                    "Gargle with warm salt water 3 times daily to soothe throat",
+                    "Inhale steam with eucalyptus oil to clear nasal congestion"
+                ]
+            },
+            "Influenza": {
+                symptoms: ["Fever", "Cough", "Sore throat", "Body ache", "Headache", "Fatigue", "Chills"],
+                description: "Influenza (flu) is a contagious respiratory illness caused by influenza viruses. It can cause mild to severe illness and is more serious than the common cold.",
+                extraSymptoms: ["Runny nose", "Vomiting", "Diarrhea in children", "Extreme tiredness"],
+                remedies: [
+                    "Drink kadha (herbal decoction) with ginger, tulsi, black pepper, and honey",
+                    "Consume warm soup with garlic and black pepper to boost immunity",
+                    "Rest adequately and stay hydrated with warm fluids"
+                ]
+            },
+            "COVID-19": {
+                symptoms: ["Fever", "Cough", "Fatigue", "Shortness of breath", "Loss of appetite", "Body ache"],
+                description: "COVID-19 is caused by the SARS-CoV-2 virus. Symptoms range from mild to severe, and it spreads primarily through respiratory droplets. Vaccination and proper precautions are essential.",
+                extraSymptoms: ["Loss of taste or smell", "Sore throat", "Congestion", "Headache"],
+                remedies: [
+                    "Practice steam inhalation with ajwain (carom seeds) twice daily",
+                    "Drink warm water throughout the day and do breathing exercises",
+                    "Consume vitamin C rich foods like amla, oranges, and lemon"
+                ]
+            },
+            "Hepatitis": {
+                symptoms: ["Jaundice", "Dark urine", "Pale stools", "Abdominal pain", "Fatigue", "Nausea"],
+                description: "Hepatitis is inflammation of the liver, commonly caused by viral infections (A, B, C). It can also result from alcohol, toxins, or autoimmune diseases.",
+                extraSymptoms: ["Itchy skin", "Swollen abdomen", "Loss of appetite", "Joint pain"],
+                remedies: [
+                    "Drink sugarcane juice daily to improve liver function",
+                    "Consume bitter gourd juice in the morning for liver detoxification",
+                    "Include turmeric in meals for its anti-inflammatory properties"
+                ]
+            },
+            "Gastroenteritis": {
+                symptoms: ["Diarrhea", "Vomiting", "Abdominal pain", "Nausea", "Fever", "Fatigue"],
+                description: "Gastroenteritis is inflammation of the digestive tract caused by viral or bacterial infection. It leads to diarrhea and vomiting, often called stomach flu.",
+                extraSymptoms: ["Dehydration", "Bloating", "Loss of appetite", "Abdominal cramps"],
+                remedies: [
+                    "Drink ORS solution or buttermilk to prevent dehydration",
+                    "Consume boiled rice with yogurt for easy digestion",
+                    "Drink ginger tea with honey to reduce nausea"
+                ]
+            },
+            "Pneumonia": {
+                symptoms: ["Cough", "Fever", "Chest pain", "Shortness of breath", "Fatigue"],
+                description: "Pneumonia is an infection that inflames air sacs in one or both lungs. It can be caused by bacteria, viruses, or fungi and ranges from mild to life-threatening.",
+                extraSymptoms: ["Rapid breathing", "Sweating", "Chills", "Confusion in elderly"],
+                remedies: [
+                    "Drink warm fenugreek tea to reduce mucus and chest congestion",
+                    "Consume ginger and honey mixture for its antimicrobial properties",
+                    "Practice deep breathing exercises and rest adequately"
+                ]
+            },
+            "Diabetes": {
+                symptoms: ["Excessive thirst", "Frequent urination", "Fatigue", "Blurred vision", "Weight loss"],
+                description: "Diabetes is a chronic condition affecting how the body processes blood sugar (glucose). Type 2 diabetes is most common in India and can be managed with lifestyle changes.",
+                extraSymptoms: ["Slow healing wounds", "Tingling in hands/feet", "Increased hunger", "Dry skin"],
+                remedies: [
+                    "Consume bitter gourd juice on empty stomach to regulate blood sugar",
+                    "Include cinnamon powder in diet to improve insulin sensitivity",
+                    "Eat fenugreek seeds soaked overnight to control glucose levels"
+                ]
+            },
+            "Asthma": {
+                symptoms: ["Wheezing", "Shortness of breath", "Chest pain", "Cough"],
+                description: "Asthma is a chronic respiratory condition where airways become inflamed and narrow, making breathing difficult. Triggers include allergens, pollution, and cold air.",
+                extraSymptoms: ["Chest tightness", "Difficulty sleeping", "Rapid breathing", "Fatigue"],
+                remedies: [
+                    "Practice pranayama (breathing exercises) daily to strengthen lungs",
+                    "Drink ginger tea with honey to reduce airway inflammation",
+                    "Inhale steam with eucalyptus oil during breathing difficulty"
+                ]
+            },
+            "Migraine": {
+                symptoms: ["Headache", "Nausea", "Dizziness", "Blurred vision"],
+                description: "Migraine is a neurological condition causing intense, debilitating headaches often on one side of the head. It may include sensitivity to light and sound.",
+                extraSymptoms: ["Sensitivity to light", "Sensitivity to sound", "Vomiting", "Aura"],
+                remedies: [
+                    "Apply peppermint oil on temples and forehead for relief",
+                    "Drink ginger tea at the onset of symptoms to reduce pain",
+                    "Rest in a dark, quiet room and apply cold compress on forehead"
+                ]
+            },
+            "Arthritis": {
+                symptoms: ["Joint pain", "Swelling in legs", "Fatigue", "Muscle weakness"],
+                description: "Arthritis is inflammation of one or more joints causing pain and stiffness. Common types include osteoarthritis and rheumatoid arthritis, affecting millions in India.",
+                extraSymptoms: ["Morning stiffness", "Reduced range of motion", "Redness around joints", "Warmth"],
+                remedies: [
+                    "Apply warm castor oil massage on affected joints before bed",
+                    "Consume turmeric milk daily for its anti-inflammatory properties",
+                    "Include ginger in diet and do gentle stretching exercises"
+                ]
+            },
+            "Anemia": {
+                symptoms: ["Fatigue", "Dizziness", "Pale stools", "Shortness of breath", "Headache"],
+                description: "Anemia occurs when blood lacks adequate healthy red blood cells or hemoglobin. Iron deficiency anemia is most common, especially among women in India.",
+                extraSymptoms: ["Pale skin", "Cold hands and feet", "Brittle nails", "Rapid heartbeat"],
+                remedies: [
+                    "Eat iron-rich foods like spinach, dates, and pomegranate daily",
+                    "Consume beetroot juice mixed with apple juice in the morning",
+                    "Include vitamin C rich foods like amla to improve iron absorption"
+                ]
+            }
+        };
+
+        function initSymptoms() {
+            const container = document.getElementById('symptomsContainer');
+            symptoms.forEach((symptom, index) => {
+                const div = document.createElement('div');
+                div.className = 'symptom-item';
+                div.innerHTML = `
+                    <input type="checkbox" id="symptom${index}" value="${symptom}" onchange="updateCount()">
+                    <label for="symptom${index}">${symptom}</label>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // ------- Search + Auto-suggest -------
+        let activeSuggestionIndex = -1;
+
+        function toggleSuggestionList(show) {
+            const list = document.getElementById('symptomSuggestions');
+            if (show && list.children.length) list.classList.add('show');
+            else list.classList.remove('show');
+        }
+
+        function clearSuggestions() {
+            const list = document.getElementById('symptomSuggestions');
+            list.innerHTML = '';
+            activeSuggestionIndex = -1;
+            toggleSuggestionList(false);
+        }
+
+        function updateSuggestions(query) {
+            const list = document.getElementById('symptomSuggestions');
+            list.innerHTML = '';
+            activeSuggestionIndex = -1;
+            const q = query.trim().toLowerCase();
+            if (!q) { toggleSuggestionList(false); return; }
+
+            const alreadySelected = new Set(Array.from(document.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value));
+            const matches = symptoms
+                .filter(s => s.toLowerCase().includes(q))
+                .filter(s => !alreadySelected.has(s))
+                .slice(0, 8);
+
+            matches.forEach((sym, i) => {
+                const li = document.createElement('li');
+                li.className = 'suggestion-item';
+                li.textContent = sym;
+                li.addEventListener('mousedown', (e) => { // mousedown to run before input blur
+                    e.preventDefault();
+                    selectSymptomFromSuggestion(sym);
+                });
+                list.appendChild(li);
+            });
+
+            toggleSuggestionList(matches.length > 0);
+        }
+
+        function selectSymptomFromSuggestion(symptom) {
+            const checkbox = Array.from(document.querySelectorAll('#symptomsContainer input[type="checkbox"]'))
+                .find(cb => cb.value === symptom);
+            if (checkbox) {
+                if (!checkbox.checked) {
+                    checkbox.checked = true;
+                    updateCount();
+                }
+                // Optional: bring it into view for user confirmation
+                checkbox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+            const input = document.getElementById('symptomSearch');
+            input.value = '';
+            clearSuggestions();
+            input.focus();
+        }
+
+        function moveActive(delta) {
+            const items = Array.from(document.querySelectorAll('#symptomSuggestions .suggestion-item'));
+            if (!items.length) return;
+            activeSuggestionIndex = (activeSuggestionIndex + delta + items.length) % items.length;
+            items.forEach((el, i) => el.classList.toggle('active', i === activeSuggestionIndex));
+        }
+
+        function updateCount() {
+            const checked = document.querySelectorAll('input[type="checkbox"]:checked').length;
+            document.getElementById('selectedCount').textContent = `${checked} symptom${checked !== 1 ? 's' : ''} selected`;
+        }
+
+        function calculateMatch(selectedSymptoms, diseaseSymptoms) {
+            const matches = selectedSymptoms.filter(s => diseaseSymptoms.includes(s)).length;
+            return (matches / diseaseSymptoms.length) * 100;
+        }
+
+        function predictDisease() {
+            const selected = Array.from(document.querySelectorAll('input[type="checkbox"]:checked'))
+                .map(cb => cb.value);
+
+            const errorMsg = document.getElementById('errorMessage');
+            const results = document.getElementById('results');
+
+            if (selected.length === 0) {
+                errorMsg.classList.add('show');
+                results.classList.remove('show');
+                return;
+            }
+
+            errorMsg.classList.remove('show');
+
+            const predictions = [];
+            for (const [disease, data] of Object.entries(diseaseDatabase)) {
+                const percentage = calculateMatch(selected, data.symptoms);
+                if (percentage > 0) {
+                    predictions.push({ disease, percentage, data });
+                }
+            }
+
+            predictions.sort((a, b) => b.percentage - a.percentage);
+            const top3 = predictions.slice(0, 3);
+
+            // Populate separate top result box
+            const topBox = document.getElementById('topResultBox');
+            if (top3.length > 0) {
+                const top = top3[0];
+                topBox.style.display = 'block';
+                topBox.innerHTML = `
+                    <div class="top-result-title">Most Likely Condition</div>
+                    <div class="top-result-name">${top.disease}</div>
+                    <div class="top-result-percent">${top.percentage.toFixed(1)}%</div>
+                    <div class="top-result-desc">${top.data.description}</div>
+                `;
+            } else {
+                topBox.style.display = 'none';
+                topBox.innerHTML = '';
+            }
+
+            const resultsContainer = document.getElementById('diseaseResults');
+            resultsContainer.innerHTML = '';
+
+            top3.forEach((pred, index) => {
+                const card = document.createElement('div');
+                card.className = 'disease-card';
+                
+                const symptomsHtml = pred.data.extraSymptoms.map(s => 
+                    `<span class="symptom-tag">${s}</span>`
+                ).join('');
+                
+                const remediesHtml = pred.data.remedies.map(r => 
+                    `<div class="remedy-item">${r}</div>`
+                ).join('');
+                
+                card.innerHTML = `
+                    <div class="disease-rank">#${index + 1} Most Likely</div>
+                    <div class="disease-name">${pred.disease}</div>
+                    <div class="disease-description">${pred.data.description}</div>
+                    <div class="percentage-bar">
+                        <div class="percentage-fill" style="width: 0%">${pred.percentage.toFixed(1)}%</div>
+                    </div>
+                    <div class="extra-symptoms">
+                        <h4>Additional Symptoms:</h4>
+                        <div class="symptoms-list">${symptomsHtml}</div>
+                    </div>
+                    <div class="remedies-section">
+                        <h4>Home Remedies:</h4>
+                        ${remediesHtml}
+                    </div>
+                `;
+                resultsContainer.appendChild(card);
+
+                setTimeout(() => {
+                    card.querySelector('.percentage-fill').style.width = pred.percentage + '%';
+                }, 100 * (index + 1));
+            });
+
+            results.classList.add('show');
+            results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        initSymptoms();
+
+        // Wire search events
+        const searchInput = document.getElementById('symptomSearch');
+        const suggestionsList = document.getElementById('symptomSuggestions');
+
+        searchInput.addEventListener('input', (e) => updateSuggestions(e.target.value));
+        searchInput.addEventListener('keydown', (e) => {
+            const items = Array.from(suggestionsList.querySelectorAll('.suggestion-item'));
+            if (e.key === 'ArrowDown') { e.preventDefault(); moveActive(1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); moveActive(-1); }
+            else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (activeSuggestionIndex >= 0 && items[activeSuggestionIndex]) {
+                    selectSymptomFromSuggestion(items[activeSuggestionIndex].textContent);
+                } else if (searchInput.value.trim()) {
+                    // If user presses Enter, select first suggestion if available
+                    if (items[0]) selectSymptomFromSuggestion(items[0].textContent);
+                }
+            } else if (e.key === 'Escape') {
+                clearSuggestions();
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.search-wrap')) clearSuggestions();
+        });
+    </script>
+</body>
+</html>
